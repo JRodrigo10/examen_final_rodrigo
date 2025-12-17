@@ -1,0 +1,148 @@
+{% extends "layout.html" %}
+
+{% block title %}Dashboard{% endblock %}
+{% block header %}Dashboard de Control{% endblock %}
+
+{% block content %}
+<div class="stats-grid">
+    <div class="stat-card">
+        <div class="stat-label">Total Asistencias</div>
+        <div class="stat-val">{{ asistencias|length }}</div>
+        <div style="color: #4ade80; font-size: 0.85rem;">▲ 12% vs mes anterior</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-label">Puntualidad Promedio</div>
+        <div class="stat-val">94%</div>
+        <div style="color: var(--text-muted); font-size: 0.85rem;">Estable</div>
+    </div>
+    <!-- Card del Caso 3 -->
+    <div class="stat-card" style="border-color: var(--secondary);">
+        <div class="stat-label">Estado del Servidor</div>
+        <div class="stat-val" style="font-size: 1.5rem; display:flex; align-items:center; gap:8px;">
+            <span style="width:10px; height:10px; background:#4ade80; border-radius:50%; display:inline-block;"></span>
+            Online
+        </div>
+        <div style="color: var(--primary); font-size: 0.85rem;">Worker Asíncrono Listo</div>
+    </div>
+</div>
+
+<!-- Zona de Reporte Asíncrono (Requerimiento Escena 3) -->
+<div class="actions-area"
+    style="background: linear-gradient(135deg, rgba(59, 130, 246, 0.1), rgba(139, 92, 246, 0.1)); border: 1px solid rgba(139, 92, 246, 0.2); padding: 1.5rem; border-radius: 16px; margin-bottom: 2rem; display: flex; justify-content: space-between; align-items: center;">
+    <div>
+        <h3 style="margin:0 0 5px 0;">Reporte Mensual Detallado</h3>
+        <p style="margin:0; color:var(--text-muted); font-size:0.9rem;">
+            Generar este reporte toma tiempo (simulado 8s). Gracias a la asincronía, puedes seguir usando el sistema.
+        </p>
+    </div>
+    <button id="btnReporte" class="btn-primary" onclick="generarReporte()">
+        <i class="material-icons-round">download</i>
+        Generar PDF (Async)
+    </button>
+</div>
+
+<h3 style="margin-bottom: 1.5rem;">Registro Reciente</h3>
+<div class="table-container">
+    <table>
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>Profesor ID</th>
+                <th>Hora</th>
+                <th>Tipo</th>
+                <th>Estado</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for a in asistencias %}
+            <tr>
+                <td>#{{ a.id }}</td>
+                <td>EMP-{{ a.profesor_id }}</td>
+                <td>{{ a.hora }}</td>
+                <td>
+                    <span class="tag {{ 'tag-in' if a.tipo == 'entrada' else 'tag-out' }}"
+                        style="padding: 4px 12px; border-radius: 20px; font-size: 0.8rem; font-weight: 500; background: {{ 'rgba(34, 197, 94, 0.2); color: #4ade80;' if a.tipo == 'entrada' else 'rgba(239, 68, 68, 0.2); color: #f87171;' }}">
+                        {{ a.tipo | upper }}
+                    </span>
+                </td>
+                <td>Verificado</td>
+            </tr>
+            {% else %}
+            <tr>
+                <td colspan="5" style="text-align: center; padding: 2rem;">No hay registros recientes.</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+<!-- Notificación -->
+<div id="toast"
+    style="visibility: hidden; min-width: 250px; background-color: #333; color: #fff; text-align: center; border-radius: 8px; padding: 16px; position: fixed; z-index: 1000; right: 30px; bottom: 30px; font-size: 14px; background: rgba(16, 185, 129, 0.9); backdrop-filter: blur(4px); box-shadow: 0 10px 25px rgba(0,0,0,0.5); transform: translateY(100%); transition: transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);">
+    Solicitud enviada<br>El reporte se genera en segundo plano...</div>
+
+<style>
+    #toast.show {
+        visibility: visible;
+        transform: translateY(0);
+    }
+
+    @keyframes spin {
+        100% {
+            -webkit-transform: rotate(360deg);
+            transform: rotate(360deg);
+        }
+    }
+</style>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    function generarReporte() {
+        const btn = document.getElementById('btnReporte');
+
+        // Si el botón ya está en modo descarga, descargar y resetear
+        if (btn.classList.contains('ready-to-download')) {
+            window.location.href = '/descargar_reporte';
+            return;
+        }
+
+        // UI Feedback inmediato
+        btn.disabled = true;
+        btn.innerHTML = '<i class="material-icons-round" style="animation: spin 1s linear infinite;">refresh</i> Generando (8s)...';
+
+        fetch('/generar_reporte', { method: 'POST' })
+            .then(response => response.json())
+            .then(data => {
+                // Mostrar toast
+                const toast = document.getElementById("toast");
+                toast.innerText = "Solicitud enviada. El PDF estará listo en unos segundos.";
+                toast.className = "show";
+                setTimeout(function () { toast.className = toast.className.replace("show", ""); }, 4000);
+
+                // console log para el "desarrollador" tío Caimán
+                console.log("Servidor dice:", data.message);
+
+                // Simular espera en cliente (match con el server)
+                setTimeout(() => {
+                    btn.disabled = false;
+                    btn.classList.add('ready-to-download');
+                    btn.style.background = 'linear-gradient(to right, #10b981, #059669)'; // Green
+                    btn.innerHTML = '<i class="material-icons-round">file_download</i> Descargar PDF';
+
+                    // Notificar visualmente
+                    const toastReady = document.getElementById("toast");
+                    toastReady.innerText = "¡El Reporte PDF está listo para descargar!";
+                    toastReady.className = "show";
+                    setTimeout(function () { toastReady.className = toastReady.className.replace("show", ""); }, 4000);
+
+                }, 8500); // 8.5s (damos 0.5s de gracia sobre los 8s del server)
+            })
+            .catch(err => {
+                console.error(err);
+                btn.disabled = false;
+                btn.innerHTML = 'Error';
+            });
+    }
+</script>
+{% endblock %}

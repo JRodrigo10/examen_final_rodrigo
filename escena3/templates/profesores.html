@@ -1,0 +1,127 @@
+{% extends "layout.html" %}
+
+{% block title %}Profesores{% endblock %}
+{% block header %}Gestión de Profesores{% endblock %}
+
+{% block content %}
+<button class="btn-primary" onclick="openModal('modalAgregar')">
+    <i class="material-icons-round">add</i> Agregar Profesor
+</button>
+
+<div class="table-container">
+    <table>
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>Nombre</th>
+                <th>DNI (Acceso)</th>
+                <th>Acciones</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for p in profesores %}
+            <tr>
+                <td>#{{ p.id }}</td>
+                <td>{{ p.nombre }}</td>
+                <td>{{ p.dni }}</td>
+                <td>
+                    <button class="btn-edit" onclick="openEditModal('{{ p.id }}', '{{ p.nombre }}', '{{ p.dni }}')">
+                        <i class="material-icons-round" style="font-size: 1rem;">edit</i>
+                        Editar
+                    </button>
+                    <button class="btn-danger" onclick="confirmDelete('{{ p.id }}')">
+                        <i class="material-icons-round" style="font-size: 1rem;">delete</i>
+                        Eliminar
+                    </button>
+                </td>
+            </tr>
+            {% else %}
+            <tr>
+                <td colspan="4" style="text-align: center;">No hay profesores registrados.</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+<!-- Modal Agregar -->
+<div id="modalAgregar" class="modal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h3>Nuevo Profesor</h3>
+            <button class="close-modal" onclick="closeModal('modalAgregar')">&times;</button>
+        </div>
+        <form action="{{ url_for('agregar_profesor') }}" method="POST">
+            <div class="form-group">
+                <label>Nombre Completo</label>
+                <input type="text" name="nombre" class="form-control" required>
+            </div>
+            <div class="form-group">
+                <label>DNI (Contraseña)</label>
+                <input type="text" name="dni" class="form-control" required>
+            </div>
+            <button type="submit" class="btn-primary" style="width: 100%;">Guardar</button>
+        </form>
+    </div>
+</div>
+
+<!-- Modal Editar -->
+<div id="modalEditar" class="modal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h3>Editar Profesor</h3>
+            <button class="close-modal" onclick="closeModal('modalEditar')">&times;</button>
+        </div>
+        <form action="{{ url_for('editar_profesor') }}" method="POST">
+            <input type="hidden" name="id" id="edit_id">
+            <div class="form-group">
+                <label>Nombre Completo</label>
+                <input type="text" name="nombre" id="edit_nombre" class="form-control" required>
+            </div>
+            <div class="form-group">
+                <label>DNI (Contraseña)</label>
+                <input type="text" name="dni" id="edit_dni" class="form-control" required>
+            </div>
+            <button type="submit" class="btn-primary" style="width: 100%;">Actualizar</button>
+        </form>
+    </div>
+</div>
+
+<!-- Form Eliminar (Oculto) -->
+<form id="formEliminar" action="{{ url_for('eliminar_profesor') }}" method="POST" style="display:none;">
+    <input type="hidden" name="id" id="delete_id">
+</form>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+    function openModal(id) {
+        document.getElementById(id).style.display = 'flex';
+    }
+    function closeModal(id) {
+        document.getElementById(id).style.display = 'none';
+    }
+
+    function openEditModal(id, nombre, dni) {
+        document.getElementById('edit_id').value = id;
+        document.getElementById('edit_nombre').value = nombre;
+        document.getElementById('edit_dni').value = dni;
+        openModal('modalEditar');
+    }
+
+    function confirmDelete(id) {
+        if (confirm('¿Estás seguro de eliminar este profesor? Se borrarán también sus registros.')) {
+            document.getElementById('delete_id').value = id;
+            document.getElementById('formEliminar').submit();
+        }
+    }
+
+    // Cerrar si clic fuera
+    window.onclick = function (event) {
+        if (event.target.classList.contains('modal')) {
+            event.target.style.display = "none";
+        }
+    }
+</script>
+{% endblock %}

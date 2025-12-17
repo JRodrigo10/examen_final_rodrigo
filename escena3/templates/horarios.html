@@ -1,0 +1,136 @@
+{% extends "layout.html" %}
+
+{% block title %}Horarios{% endblock %}
+{% block header %}Gestión de Horarios Oficiales{% endblock %}
+
+{% block content %}
+<button class="btn-primary" onclick="openModal('modalAgregar')">
+    <i class="material-icons-round">add</i> Asignar Horario
+</button>
+
+<div class="table-container">
+    <table>
+        <thead>
+            <tr>
+                <th>Profesor</th>
+                <th>Entrada</th>
+                <th>Salida</th>
+                <th>Acciones</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for h in horarios %}
+            <tr>
+                <td>{{ h.profesor_nombre }}</td>
+                <td>{{ h.hora_entrada }}</td>
+                <td>{{ h.hora_salida }}</td>
+                <td>
+                    <button class="btn-edit"
+                        onclick="openEditModal('{{ h.id }}', '{{ h.profesor_id }}', '{{ h.hora_entrada }}', '{{ h.hora_salida }}')">
+                        <i class="material-icons-round" style="font-size: 1rem;">edit</i>
+                        Editar
+                    </button>
+                    <button class="btn-danger" onclick="confirmDelete('{{ h.id }}')">
+                        <i class="material-icons-round" style="font-size: 1rem;">delete</i>
+                        Eliminar
+                    </button>
+                </td>
+            </tr>
+            {% else %}
+            <tr>
+                <td colspan="4" style="text-align: center;">No hay horarios asignados.</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+<!-- Modal Agregar -->
+<div id="modalAgregar" class="modal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h3>Nuevo Horario</h3>
+            <button class="close-modal" onclick="closeModal('modalAgregar')">&times;</button>
+        </div>
+        <form action="{{ url_for('agregar_horario') }}" method="POST">
+            <div class="form-group">
+                <label>Profesor</label>
+                <select name="profesor_id" class="form-control" required>
+                    {% for p in profesores %}
+                    <option value="{{ p.id }}">{{ p.nombre }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Hora Entrada</label>
+                <input type="time" name="hora_entrada" class="form-control" required>
+            </div>
+            <div class="form-group">
+                <label>Hora Salida</label>
+                <input type="time" name="hora_salida" class="form-control" required>
+            </div>
+            <button type="submit" class="btn-primary" style="width: 100%;">Guardar</button>
+        </form>
+    </div>
+</div>
+
+<!-- Modal Editar -->
+<div id="modalEditar" class="modal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h3>Editar Horario</h3>
+            <button class="close-modal" onclick="closeModal('modalEditar')">&times;</button>
+        </div>
+        <form action="{{ url_for('editar_horario') }}" method="POST">
+            <input type="hidden" name="id" id="edit_id">
+            <div class="form-group">
+                <label>Profesor</label>
+                <select name="profesor_id" id="edit_profesor_id" class="form-control" required>
+                    {% for p in profesores %}
+                    <option value="{{ p.id }}">{{ p.nombre }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Hora Entrada</label>
+                <input type="time" name="hora_entrada" id="edit_entrada" class="form-control" required>
+            </div>
+            <div class="form-group">
+                <label>Hora Salida</label>
+                <input type="time" name="hora_salida" id="edit_salida" class="form-control" required>
+            </div>
+            <button type="submit" class="btn-primary" style="width: 100%;">Actualizar</button>
+        </form>
+    </div>
+</div>
+
+<!-- Form Eliminar -->
+<form id="formEliminar" action="{{ url_for('eliminar_horario') }}" method="POST" style="display:none;">
+    <input type="hidden" name="id" id="delete_id">
+</form>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+    function openModal(id) { document.getElementById(id).style.display = 'flex'; }
+    function closeModal(id) { document.getElementById(id).style.display = 'none'; }
+
+    function openEditModal(id, profId, entrada, salida) {
+        document.getElementById('edit_id').value = id;
+        document.getElementById('edit_profesor_id').value = profId;
+        // Formato time input HH:MM, a veces viene con segundos desde BD
+        document.getElementById('edit_entrada').value = entrada.substring(0, 5);
+        document.getElementById('edit_salida').value = salida.substring(0, 5);
+        openModal('modalEditar');
+    }
+
+    function confirmDelete(id) {
+        if (confirm('¿Eliminar este horario?')) {
+            document.getElementById('delete_id').value = id;
+            document.getElementById('formEliminar').submit();
+        }
+    }
+    window.onclick = function (event) { if (event.target.classList.contains('modal')) event.target.style.display = "none"; }
+</script>
+{% endblock %}
